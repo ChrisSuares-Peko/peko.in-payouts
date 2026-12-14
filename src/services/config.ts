@@ -62,6 +62,12 @@ ApiClient.interceptors.request.use(
         const { refreshToken, token, sessionId, sessionUUID } = (store.getState() as RootState)
             .reducer.auth;
 
+        // PROTOTYPE-SETUP: the demo user (MOCK_AUTHENTICATED_USER) has no token. Send the request
+        // unauthenticated instead of logging out, which would wipe storage and reload the app.
+        if (!token && !refreshToken) {
+            return config;
+        }
+
         let decodedToken: { exp?: number } | undefined;
         let decodedRefreshToken: { exp?: number } | undefined;
         try {
@@ -127,6 +133,10 @@ ApiClient.interceptors.response.use(
             return Promise.reject(error);
         }
         if (data.message === 'invalid token' || data.responseCode === RESPONSE_CODE.INVALID_TOKEN) {
+            // PROTOTYPE-SETUP: without a token there is no session to expire; don't log the demo user out.
+            if (!(store.getState() as RootState).reducer.auth.token) {
+                return Promise.reject(error);
+            }
             if (
                 error.config &&
                 !error.config.sessionRetried &&

@@ -156,5 +156,7 @@ export const handleLogout = async () => {
 
 export const triggerSessionExpired = () => {
     if (window.location.pathname === '/session-expired') return;
+    // PROTOTYPE-SETUP: the token-less demo session never expires (idle timer would otherwise end the demo).
+    if (!(store.getState() as RootState).reducer.auth.token) return;
     window.location.href = '/session-expired';
 };

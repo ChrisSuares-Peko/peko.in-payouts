@@ -1,6 +1,9 @@
 import { PayloadAction, createSlice } from '@reduxjs/toolkit';
 
 import { ServicesListResponse } from '@customtypes/general';
+import { staticPartnerPermissions } from '@domains/admin/settings/utils/staticPartnerPermissions';
+import { accessKeys } from '@utils/accessKeys';
+import { staticCorporateServiceAccess } from '@utils/staticCorporateServiceAccess';
 
 interface ApiState {
     services: ServicesListResponse | null;
@@ -8,8 +11,26 @@ interface ApiState {
     isAdmin: boolean;
 }
 
+// PROTOTYPE-SETUP: no /user/services call in the demo. Seed the full corporate service list (same
+// shape the live API returns and the guards read) with only Payouts (accessKey vendor_payouts)
+// accessible; every other service stays in the list with hasAccess: false.
+const PAYOUTS_LABEL = staticPartnerPermissions.find(
+    permission => permission.accessKey === accessKeys.vendorPayouts
+)?.label;
+
+export const PROTOTYPE_SERVICE_ACCESS: ServicesListResponse['data'] = staticCorporateServiceAccess.map(
+    service => {
+        const hasAccess = service.label === PAYOUTS_LABEL;
+        return {
+            ...service,
+            hasAccess,
+            subServices: service.subServices.map(subService => ({ ...subService, hasAccess })),
+        };
+    }
+);
+
 const initialState: ApiState = {
-    services: null,
+    services: { data: PROTOTYPE_SERVICE_ACCESS, isAdmin: false },
     servicesLoadFailed: false,
     isAdmin: false,
 };

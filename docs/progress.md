@@ -1,0 +1,27 @@
+# Payouts prototype — setup progress
+
+Scope: `src/domains/dashboard/Payouts` and its dependencies, un-hidden and made demo-ready.
+Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTYPE-SETUP:`.
+
+| Phase | Status | Notes |
+|---|---|---|
+| G — Git baseline, secrets, repo | done | Baseline `add4e08`. Firebase API key + AWS key id redacted. CI renamed `.disabled`. `origin` set, remote empty. |
+| 0 — Resolve scope | done | Report delivered and confirmed. |
+| 1 — Remove login, mock corporate user | done | |
+| 2 — Un-hide Payouts, routes, sidebar, prototype nav | pending | |
+| 3 — Strip production integrations | pending | |
+| 4 — Tours and popups | pending | |
+| 5 — Sidebar icons | pending | |
+| 6 — Mobile navigation | pending | |
+| 7 — Error boundary, data mode, NuPay mock | pending | |
+| 8 — Deployment | pending | |
+| Final verification + push | pending | |
+
+## Phase 1 — decisions
+- `MOCK_AUTHENTICATED_USER` (loginSlice) is the only mock identity. `role: UserRole.CORPORATE`, `roleName: 'corporate'`, empty token.
+- `userSlice.user` is derived from it (no `/walletDetails` call).
+- `store.ts` `persistConfig.migrate` forces `auth = MOCK_AUTHENTICATED_USER` on every rehydration.
+- API client: no token → request goes out unauthenticated (no logout); invalid-token responses don't log out; `triggerSessionExpired` is a no-op (idle timer can't end the demo).
+- `servicesSlice` seeded with the full `staticCorporateServiceAccess` list; only Payouts (`vendor_payouts`) has `hasAccess: true`.
+- RoleGuard only guards `/system-user/*` routes; not on the corporate path. CorporateAccessGuard passes `/payouts/**` (Payouts has no subServices, so the parent grant covers every child route).
+- Payouts is not behind any subscription/plan check (`useSubscriptionCheck` is unused by Payouts), so nothing to seed there.

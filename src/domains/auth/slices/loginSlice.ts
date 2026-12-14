@@ -1,6 +1,8 @@
 import { PayloadAction, createSlice } from '@reduxjs/toolkit';
 
-interface LoginState {
+import { UserRole } from '@customtypes/general';
+
+export interface LoginState {
     token: string;
     refreshToken: string;
     sessionId: string;
@@ -56,22 +58,29 @@ export interface ServiceMembership {
     autoLogin?: boolean;
 }
 
-const initialState: LoginState = {
+// PROTOTYPE-SETUP: login removed for the Payouts demo; the app boots as this signed-in corporate user.
+// Single source of truth for the demo identity: userSlice derives its user from it and store.ts
+// forces it back on every rehydration. No real token: the API client skips network auth without one.
+export const MOCK_AUTHENTICATED_USER: LoginState = {
     token: '',
     refreshToken: '',
     sessionId: '',
-    isAuthenticated: false,
-    role: '',
-    id: 0,
-    username: '',
-    roleName: '',
+    isAuthenticated: true,
+    role: UserRole.CORPORATE,
+    id: 1001,
+    username: 'demo@acme-industries.in',
+    roleName: 'corporate',
     redirectUrl: '',
-    packageName: '',
+    packageName: 'Business',
     acs_user_id: '',
-    corporateId: 0,
+    corporateId: 1001,
     subCorporateId: 0,
     subCorporateRole: null,
     activeSubRole: null,
+    email: 'demo@acme-industries.in',
+    name: 'Acme Industries Pvt Ltd',
+    contactPersonName: 'Priya Sharma',
+    mobileNo: '9876543210',
     employeeProfileId: null,
     employeeName: null,
     employeeEmail: null,
@@ -79,6 +88,8 @@ const initialState: LoginState = {
     serviceMemberships: null,
     showPrivacyPolicyModal: false,
 };
+
+const initialState: LoginState = MOCK_AUTHENTICATED_USER;
 
 export const loginSlice = createSlice({
     name: 'login',

@@ -22,7 +22,7 @@ export default function useUserInfo() {
     const location = useLocation();
     const { pathname } = location;
 
-    const { role, id } = useAppSelector(state => state.reducer.auth);
+    const { role, id, token } = useAppSelector(state => state.reducer.auth);
     const { user } = useAppSelector(state => state.reducer.user);
     const { services } = useAppSelector(state => state.reducer.services);
     const [isLoading, setIsLoading] = useState(true);
@@ -33,6 +33,8 @@ export default function useUserInfo() {
         // this service mounts it for corporate and system_user only. An employee has no such record, so the
         // call is guaranteed to fail for them; their own name and email are already on the session.
         if (role === UserRole.EMPLOYEE) return;
+        // PROTOTYPE-SETUP: no token in the demo; the user comes from MOCK_AUTHENTICATED_USER (userSlice).
+        if (!token) return;
 
         const data: UserInfoResponse | false = await getUserInfo({
             userId: id,
@@ -41,9 +43,15 @@ export default function useUserInfo() {
         if (data) {
             dispatch(setUserInfo({ user: { ...data } }));
         }
-    }, [id, role, dispatch]);
+    }, [id, role, token, dispatch]);
 
     const getUserServicesData = useCallback(async () => {
+        // PROTOTYPE-SETUP: no token in the demo; services are seeded in servicesSlice. Keep them as-is
+        // (never mark the load as failed, which would hold the access guard on its loading skeleton).
+        if (!token) {
+            setIsLoading(false);
+            return services;
+        }
         const pathnames = pathname.split('/').filter(item => item);
         const data: (ServicesListResponse & PurchasedListResponse) | false =
             await getUserServices();
@@ -96,7 +104,7 @@ export default function useUserInfo() {
         dispatch(setServices({ services: { data: [] }, servicesLoadFailed: true, isAdmin: false }));
         setIsLoading(false);
         return null;
-    }, [dispatch, navigate, hasNavigated, pathname, role]);
+    }, [dispatch, navigate, hasNavigated, pathname, role, token, services]);
 
     useEffect(() => {
         const hasNavigatedLocal = localStorage.getItem('hasNavigated') === 'true';

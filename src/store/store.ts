@@ -16,7 +16,7 @@ import storage from 'redux-persist/lib/storage';
 import bulkProductsReducer from '@domains/admin/manage/slices/bulkProducts';
 import bulkUploadCommon from '@domains/admin/manage/slices/bulkUpload';
 import { forgotpasswordReducer } from '@domains/auth/slices/forgotpasswordSlice';
-import loginReducer from '@domains/auth/slices/loginSlice';
+import loginReducer, { MOCK_AUTHENTICATED_USER } from '@domains/auth/slices/loginSlice';
 import passwordPolicyReducer from '@domains/auth/slices/passwordPolicySlice';
 import registrationReducer from '@domains/auth/slices/registerSlice';
 import airlinesFormReducer from '@domains/dashboard/Airline/slices/airlineSlice';
@@ -126,6 +126,10 @@ import apiReducer from '../slices/apiSlice';
 const persistConfig = {
     key: 'root',
     storage,
+    // PROTOTYPE-SETUP: auth is persisted, so stale localStorage (an old real session or a logged-out
+    // state) would silently replace the demo identity. Force the mock user back on every rehydration.
+    migrate: (state: any) =>
+        Promise.resolve(state ? { ...state, auth: MOCK_AUTHENTICATED_USER } : state),
     whitelist: [
         'auth',
         'payment',
