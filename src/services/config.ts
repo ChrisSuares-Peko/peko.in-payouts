@@ -148,7 +148,11 @@ ApiClient.interceptors.response.use(
         } else if (data.responseCode === RESPONSE_CODE.NOT_FOUND) {
             window.location.href = '/404';
         } else if (data.responseCode === RESPONSE_CODE.PRIVACY_POLICY) {
-            store.dispatch(setPrivacyModalVisible(true));
+            // PROTOTYPE-SETUP: the token-less demo user can't accept a policy; don't open the blocking
+            // privacy-policy modal for them.
+            if ((store.getState() as RootState).reducer.auth.token) {
+                store.dispatch(setPrivacyModalVisible(true));
+            }
         } else if (data.responseCode === RESPONSE_CODE.FORBIDDEN) {
             // A rights problem, not a fault. Warning rather than error so it reads as "you can't do this"
             // instead of "something broke", and the server's own wording wins when it has a specific reason.

@@ -18,7 +18,8 @@ const MOCK_USER_INFO: UserInfoResponse = {
     roleName: MOCK_AUTHENTICATED_USER.roleName,
     username: MOCK_AUTHENTICATED_USER.username,
     logo: '',
-    productTour: { dashboard: true, payroll: true },
+    // PROTOTYPE-SETUP: product tours off (antd <Tour> on Home/Payroll is gated by these flags).
+    productTour: { dashboard: false, payroll: false },
     gstVerified: true,
     panVerified: true,
     contactPersonName: MOCK_AUTHENTICATED_USER.contactPersonName ?? '',

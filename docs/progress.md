@@ -10,7 +10,7 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 | 1 — Remove login, mock corporate user | done | |
 | 2 — Un-hide Payouts, routes, sidebar, prototype nav | done | |
 | 3 — Strip production integrations | done | |
-| 4 — Tours and popups | pending | |
+| 4 — Tours and popups | done | |
 | 5 — Sidebar icons | pending | |
 | 6 — Mobile navigation | pending | |
 | 7 — Error boundary, data mode, NuPay mock | pending | |
@@ -40,3 +40,9 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 - Pusher (`useNotificationApi`, `useSubUserLogout`): no instance without `VITE_PUSHER_APPKEY` or without a session token.
 - Left untouched (other modules, unreachable in the prototype): ~80 MoEngage `track_event` call sites, CleverTap/Cashfree/Paytm/Plural/Razorpay code inside other services, Firebase in Peko Connect. `src/moengage.d.ts` kept so that code still type-checks.
 - No gtag/dataLayer anywhere. Cashfree/Paytm only appear as logo images in shared payment components; Payouts uses no payment gateway SDK.
+
+## Phase 4 — decisions
+- `userSlice` mock user: `productTour: { dashboard: false, payroll: false }` (true = show tour in this codebase).
+- Payouts has no tours, welcome modals or "complete your setup" popups of its own.
+- Privacy-policy gate: a PRIVACY_POLICY API response no longer opens the blocking modal when there is no token.
+- Other global modals (OwnerCardholderProfileModal in the header) only open on explicit user action; left as is.
