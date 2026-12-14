@@ -14,8 +14,8 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 | 5 — Sidebar icons | done | |
 | 6 — Mobile navigation | done | no code change needed |
 | 7 — Error boundary, data mode, NuPay mock | done | |
-| 8 — Deployment | pending | |
-| Final verification + push | pending | |
+| 8 — Deployment | done | |
+| Final verification + push | done | 39/39 browser checks, with .env.production and with a blank env |
 
 ## Phase 1 — decisions
 - `MOCK_AUTHENTICATED_USER` (loginSlice) is the only mock identity. `role: UserRole.CORPORATE`, `roleName: 'corporate'`, empty token.
@@ -37,6 +37,7 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 ## Phase 3 — decisions
 - Removed: MoEngage loader (`src/moengage-init.ts`, import in `main.tsx`) and its web-push worker (`public/serviceworker.js`); MoEngage call sites in Sidebar, CustomHeader, handleLogout; FreshChat widget (`ChatService` render in CustomHeader) and its teardown in handleLogout; the commented CleverTap loader in `index.html`.
 - Removed from the app root: Peko Connect `IncomingCallListener` (Firebase/Firestore call listener). Component code kept.
+- Firebase Auth stubbed: `firebaseConfig.ts` skips `getAuth()` when the (redacted) API key is empty. It threw `auth/invalid-api-key` at import time via the eagerly imported login hook and blanked the app before React rendered (found in final verification).
 - Pusher (`useNotificationApi`, `useSubUserLogout`): no instance without `VITE_PUSHER_APPKEY` or without a session token.
 - Left untouched (other modules, unreachable in the prototype): ~80 MoEngage `track_event` call sites, CleverTap/Cashfree/Paytm/Plural/Razorpay code inside other services, Firebase in Peko Connect. `src/moengage.d.ts` kept so that code still type-checks.
 - No gtag/dataLayer anywhere. Cashfree/Paytm only appear as logo images in shared payment components; Payouts uses no payment gateway SDK.
@@ -71,3 +72,30 @@ Outside Payouts, used by Payouts screens:
 - Procure `useInvoice` (BillPayoutPage, InvoiceSelectionModal), Procure `useVendor` (VendorPaymentsDrawer), Procure `usePaymentLinkOnboarding` (BillPayoutPage), Procure `PayInvoiceModal` (pay call)
 Shell (header/layout, every page):
 - `useNotificationApi` (notifications list), `getAvailableRoles` (CustomHeader/MobileHeader), `useCardOnboardingState` (DashboardLayout), `useCompanyNameFallback`
+
+## Phase 8 — decisions
+- `vercel.json`: SPA rewrite of every path to `/index.html`. (JSON can't carry a PROTOTYPE-SETUP comment; recorded here.)
+- `package.json`: `build` = `node --max-old-space-size=7168 ./node_modules/.bin/vite build` (was 6144); `build:windows` = `node --max-old-space-size=7168 ./node_modules/vite/bin/vite.js build` (was `set NODE_OPTIONS=…4096 && vite build`). Heap size lives in the script itself. (JSON; recorded here.)
+- `vite.config.mts`: `reportCompressedSize: false` is inside `build` (no change). No `outDir` override → output is `dist`.
+- Blank-env fixes:
+  - `VITE_PUSHER_APPKEY` was a template literal, so a missing key became the truthy string "undefined" and slipped past the Phase 3 guard. Now `|| ''`.
+  - API client: with no token the request is cancelled instead of sent (offline prototype). Locally it would have hit Peko's backend unauthenticated; on Vercel `SERVER_URL` is "undefined/api/v1" and the SPA rewrite would return index.html with 200, handing HTML to every hook as data. Hooks see a normal network failure and fall back to empty/false.
+- `import.meta.env` variables if blank on Vercel (none required for the prototype):
+  - `VITE_SERVER_URL` → `SERVER_URL` = "undefined/api/v1" (harmless now: no request is sent without a token).
+  - `VITE_PUSHER_APPKEY` → fixed above.
+  - `VITE_ENV` → "undefined" (≠ 'production', so dev-only CtrlPay routes register; unreachable in the prototype).
+  - Template-literal strings that become "undefined" but are only used by unreachable modules: `VITE_LEAN_APP_TOKEN`, `VITE_PAYMENT_SUCCESS_URL`, `VITE_PAYMENT_FAILURE_URL`, `VITE_PLURAL_GATEWAY_VISIBLE`, `VITE_PAYTM_MID`, `VITE_PAYTM_JS_Checkout_URL`, `VITE_FRONTEND_BASE_URL`, `VITE_USD_TO_INR`, `VITE_MOENGAGE_*`, `VITE_CALENDLY_URL`.
+  - Safe defaults already: `VITE_PARTNER_*`, `VITE_SSO_LOGIN_ENABLED`, `VITE_PEKO_COMMERCE_STORE_DOMAIN`, `VITE_ASSETS_BASE_URL`, `VITE_POSTPAID_*`, `VITE_USD_TO_AED`, `VITE_WIDGET_SCRIPT`, `VITE_SKIP_TURBO_SUBSCRIPTION_GATE`.
+- 15 largest dependencies Payouts never imports (node_modules size; nothing removed): react-icons 83.0 MB, pdfjs-dist 35.6, emoji-picker-react 32.7, firebase 24.9, exceljs 21.5, pdf-lib 18.6, libphonenumber-js 8.0, @reduxjs/toolkit 6.0*, pusher-js 5.8, recharts 4.5, react-dom 4.3*, moment 4.1, leaflet 3.6, @toast-ui/react-calendar 3.1, @remix-run/router 2.6*. (*app-shell infrastructure, needed even though Payouts doesn't import it directly.) Payouts itself imports only antd, @ant-design/icons, react, react-router-dom, react-redux, dayjs, formik, yup, react-svg.
+
+## Final verification
+- `yarn type-check` ✔, `yarn build:windows` ✔ (chunk-size warnings only).
+- Browser checks (system Chrome via playwright-core, against `yarn preview`): 39/39 pass, both on the normal build and on a blank-env build (simulates Vercel).
+  - `/` → `/payouts/dashboard` (NuPay SUCCESS), no login, no tour, no console errors, sidebar = [Payouts]. Only external requests: Google Fonts + toast-ui calendar CSS (from index.html).
+  - NuPay PENDING / FAILED / NOT_STARTED → Under Review / Rejected / Activation form; SUCCESS → dashboard.
+  - Pages: dashboard, bill-payout, all-payouts, proto/onboarding, proto/under-review, proto/rejected.
+  - Overlays opened: Add Bill (+ Bill Payout / Rent / Vendor Payments / Other Payments), Add Beneficiary, Manage Beneficiaries, Manage Bank Accounts → Virtual Accounts → Virtual Account Details.
+  - Not reachable without data (need the dummy data from Phase 7's list): Invoice selection → Payment Details → Payout Success, Make Payout, Load Funds.
+  - Deep reload `/payouts/all-payouts` → 200. Stale localStorage (old token, system_user, sub user, privacy flag) → same clean landing.
+  - 375px: no horizontal overflow, hamburger opens drawer with Payouts only, nav icons 16×16 (desktop too).
+  - Dummy/Empty and NuPay switch persist across reload.

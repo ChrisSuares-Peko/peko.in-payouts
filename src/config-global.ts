@@ -8,7 +8,9 @@ export const LEAN_APP_TOKEN = `${import.meta.env.VITE_LEAN_APP_TOKEN}`;
 export const PAYMENT_FAiLURE_URL = `${import.meta.env.VITE_PAYMENT_FAILURE_URL}`;
 export const PAYMENT_SUCCESS_URL = `${import.meta.env.VITE_PAYMENT_SUCCESS_URL}`;
 export const ENV = `${import.meta.env.VITE_ENV}`;
-export const VITE_PUSHER_APPKEY = `${import.meta.env.VITE_PUSHER_APPKEY}`;
+// PROTOTYPE-SETUP: a missing key used to become the truthy string "undefined" (template literal),
+// which slipped past the Pusher key guard on Vercel. Blank now means blank.
+export const VITE_PUSHER_APPKEY = import.meta.env.VITE_PUSHER_APPKEY || '';
 export const PLURAL_GATEWAY_VISIBLE = `${import.meta.env.VITE_PLURAL_GATEWAY_VISIBLE}`;
 export const PAYTM_MID = `${import.meta.env.VITE_PAYTM_MID}`;
 export const PAYTM_JS_Checkout_URL = `${import.meta.env.VITE_PAYTM_JS_Checkout_URL}`;

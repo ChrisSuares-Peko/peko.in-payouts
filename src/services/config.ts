@@ -62,10 +62,16 @@ ApiClient.interceptors.request.use(
         const { refreshToken, token, sessionId, sessionUUID } = (store.getState() as RootState)
             .reducer.auth;
 
-        // PROTOTYPE-SETUP: the demo user (MOCK_AUTHENTICATED_USER) has no token. Send the request
-        // unauthenticated instead of logging out, which would wipe storage and reload the app.
+        // PROTOTYPE-SETUP: the demo user (MOCK_AUTHENTICATED_USER) has no token, so there is no session
+        // to authenticate. Don't log out (that wipes storage and reloads) and don't send the request:
+        // the prototype runs offline. Locally it would hit Peko's backend unauthenticated; on Vercel
+        // (VITE_SERVER_URL blank -> "undefined/api/v1") the SPA rewrite would answer with index.html
+        // and a 200, handing HTML to every hook as data. Cancelling gives callers a normal network
+        // failure (no `response`), which the hooks already treat as "no data".
         if (!token && !refreshToken) {
-            return config;
+            throw new axios.CanceledError(
+                `PROTOTYPE-SETUP: offline prototype, request not sent: ${config.method?.toUpperCase()} ${config.url}`
+            );
         }
 
         let decodedToken: { exp?: number } | undefined;
