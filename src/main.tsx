@@ -10,6 +10,7 @@ import { PersistGate } from 'redux-persist/integration/react';
 import { persistor, store } from '@store/store';
 
 import App from './App';
+import AppErrorBoundary from './prototype/AppErrorBoundary';
 import './index.css';
 import { handleLogout } from './services/handleLogout';
 // PROTOTYPE-SETUP: MoEngage loader ('./moengage-init') removed; with no app id it never defined
@@ -37,10 +38,14 @@ const Main = () => (
     </BrowserRouter>
 );
 
+// PROTOTYPE-SETUP: the error boundary wraps the whole app (store, router, layout, header), not just
+// the route outlet, and shows the real error message.
 ReactDOM.createRoot(document.getElementById('root')!).render(
-    <Provider store={store}>
-        <PersistGate loading={null} persistor={persistor}>
-            <Main />
-        </PersistGate>
-    </Provider>
+    <AppErrorBoundary>
+        <Provider store={store}>
+            <PersistGate loading={null} persistor={persistor}>
+                <Main />
+            </PersistGate>
+        </Provider>
+    </AppErrorBoundary>
 );

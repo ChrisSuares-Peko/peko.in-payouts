@@ -81,6 +81,9 @@ import turboReducer from '@src/domains/dashboard/turbo/slices/turboSlice';
 import vehicleReportReducer from '@src/domains/dashboard/vehicleReports/slices/vehicleReportSlice';
 import verificationSuiteReducer from '@src/domains/dashboard/verificationSuite/slices/verificationSlice';
 import workReducer from '@src/domains/dashboard/Works/slices/worksSlice';
+// PROTOTYPE-SETUP: demo-only state (data mode toggle, NuPay status switch).
+import dataModeReducer from '@src/prototype/slices/dataModeSlice';
+import prototypeNupayStatusReducer from '@src/prototype/slices/nupayStatusSlice';
 import activeTabReducer from '@src/slices/activeTabSlice';
 import callReducer from '@src/slices/callSlice';
 import chatReducer from '@src/slices/chatSlice';
@@ -156,6 +159,9 @@ const persistConfig = {
         'rfqDraft',
         'vendorDraft',
         'busTicket',
+        // PROTOTYPE-SETUP: keep the demo toggles across reloads.
+        'dataMode',
+        'prototypeNupayStatus',
     ],
 };
 
@@ -249,6 +255,9 @@ const rootReducer = combineReducers({
     vendorDraft: vendorDraftReducer,
     salesBulkCustomer: salesBulkCustomerReducer,
     corporateCards: corporateCardsReducer,
+    // PROTOTYPE-SETUP: demo-only state.
+    dataMode: dataModeReducer,
+    prototypeNupayStatus: prototypeNupayStatusReducer,
 });
 
 const reducer = persistReducer(persistConfig, rootReducer);

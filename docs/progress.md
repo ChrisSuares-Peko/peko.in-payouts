@@ -13,7 +13,7 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 | 4 — Tours and popups | done | |
 | 5 — Sidebar icons | done | |
 | 6 — Mobile navigation | done | no code change needed |
-| 7 — Error boundary, data mode, NuPay mock | pending | |
+| 7 — Error boundary, data mode, NuPay mock | done | |
 | 8 — Deployment | pending | |
 | Final verification + push | pending | |
 
@@ -54,3 +54,20 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 
 ## Phase 6 — decisions
 - No change needed. In this codebase `MobileHeader` already renders the hamburger for `role === UserRole.CORPORATE || role === UserRole.SYSTEM` (MobileHeader.tsx ~line 104). The `roleName !== 'corporate sub user'` check only gates the Peko Credits badge. The drawer (`SideBarModal`) uses the same `useNavData`, so it lists Payouts only. Verified at 375px in final verification.
+
+## Phase 7 — decisions
+- No `AppErrorBoundary` existed; added `src/prototype/AppErrorBoundary.tsx` (react-error-boundary, already a dependency). Wraps the whole tree in `main.tsx` (outside Provider/PersistGate/Router), shows the real message + stack.
+- `src/prototype/slices/dataModeSlice.ts` (`'dummy' | 'empty'`, default `'dummy'`) and `src/prototype/slices/nupayStatusSlice.ts` (`SUCCESS | PENDING | FAILED | NOT_STARTED`, default `SUCCESS`); both in the store and in the persist whitelist.
+- `DataModeToggle` (bottom-right) mounted once in `App.tsx`.
+- NuPay switch lives in the Prototype nav. `useNupayMerchants` returns the switch's status shaped like the live response (no API call); live hook kept as `useNupayMerchantsLive`. `PayoutActivation` logic untouched; its route element is keyed by the status so a change re-runs its own status → screen logic. "Activation form / Under Review / Rejected" nav entries set NOT_STARTED / PENDING / FAILED and open `/payouts/onboarding`.
+
+### Hooks that will need dummy data (Dummy/Empty aware)
+Payouts (`src/domains/dashboard/Payouts/hooks`):
+- Reads: `useDashBoardDetailsApi`, `useGetAllPayoutsApi`, `useGetBeneficiariesApi`, `useGetDomesticBankAccountsApi`, `useNupayWalletBalance`, `usePayoutStatusApi` (polling), `usePaymentLinkOnboarding` (status)
+- Writes (fake success): `useAddBeneficiaryApi`, `useEditBeneficiaryApi`, `useDeleteBeneficiaryApi`, `useAddDomesticBankAccountApi`, `useEditDomesticBankAccountApi`, `useDeleteDomesticBankAccountApi`, `useSetPrimaryBankAccountApi`, `usePostRentBillApi`, `usePostOtherBillApi`, `usePostPayoutTransferApi`, `usePayInvoiceApi`, `useNupayOnboardingApi`, `usePaymentLinkOnboarding` (step saves)
+- Files: `useExportPayoutsApi`, `useDownloadPayoutReceiptApi`
+- Already mocked: `useNupayMerchants`
+Outside Payouts, used by Payouts screens:
+- Procure `useInvoice` (BillPayoutPage, InvoiceSelectionModal), Procure `useVendor` (VendorPaymentsDrawer), Procure `usePaymentLinkOnboarding` (BillPayoutPage), Procure `PayInvoiceModal` (pay call)
+Shell (header/layout, every page):
+- `useNotificationApi` (notifications list), `getAvailableRoles` (CustomHeader/MobileHeader), `useCardOnboardingState` (DashboardLayout), `useCompanyNameFallback`

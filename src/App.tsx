@@ -4,6 +4,7 @@ import AntdConfig from './antd.config';
 import PrivacyPolicyGate from './components/molecular/modals/PrivacyPolicyGate';
 import useCustomNotification from './hooks/useCustomNotification';
 import { useScrollToTop } from './hooks/useScrollToTop';
+import DataModeToggle from './prototype/DataModeToggle';
 import PrototypeNav from './prototype/PrototypeNav';
 import Router from './routes/sections';
 import { clearData } from './services/handleLogout';
@@ -73,6 +74,8 @@ function App() {
             <PrivacyPolicyGate />
             {/* PROTOTYPE-SETUP: floating demo navigation for every Payouts screen/state. */}
             <PrototypeNav />
+            {/* PROTOTYPE-SETUP: Dummy/Empty demo data switch, mounted once. */}
+            <DataModeToggle />
         </AntdConfig>
     );
 }
