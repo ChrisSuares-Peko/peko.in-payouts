@@ -1,0 +1,383 @@
+trigger:
+  branches:
+   include: 
+    - staging
+
+resources:
+- repo: self
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  GOOGLE_CLOUD_PROJECT: 'peko-in-uat-484407'  # Replace with your Google Cloud project ID
+  GCP_REGION: 'asia-south1'  # Replace with your region
+  GCP_ARTIFACT_REPOSITORY: 'uatinrepository'  # Replace with your Artifact Registry repository name
+  IMAGE_NAME: 'frontend'
+  IMAGE_TAG: '$(Build.BuildId)'
+  CONTEXT_PATH: '.'
+  DOCKERFILE_PATH: './Dockerfile' 
+  SERVICE_NAME: 'peko-in-uat-frontend'
+  SUBNET_NAME: 'subnet-peko-uat-as1-dmz'
+  VNET_NAME: 'vpc-peko-uat-as1'
+  SERVICE_PORT: '80'
+
+steps:
+- task: DownloadSecureFile@1
+  name: gcpKey
+  inputs:
+    secureFile: 'peko-in-uat-sa.json'  # Replace with the name of your secure file in Azure DevOps
+
+- script: |
+    echo "Authenticating with Google Cloud"
+    gcloud auth activate-service-account --key-file=$(gcpKey.secureFilePath)
+    gcloud config set project $(GOOGLE_CLOUD_PROJECT)
+    gcloud auth configure-docker --quiet
+    gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet
+  displayName: 'Authenticate with Google Cloud'
+
+- script: |
+    echo "Checking Google Cloud Authentication"
+    gcloud auth list
+    gcloud config list
+  displayName: 'Verify Google Cloud Authentication'
+
+- task: UseNode@1
+  inputs:
+    version: '22.18.0'  #NODE_VERSION # Or your preferred version
+  displayName: 'Install Node.js'
+
+- script: |
+   # cd $(CONTEXT_PATH)
+   # 1. Ensure the lockfile is up to date with your peer deps fix
+    # npm install --package-lock-only
+    yarn install
+    # Use --legacy-peer-deps here to match your local fix
+    # 2. Install dependencies using the lockfile
+    # npm ci --legacy-peer-deps
+    # echo "Checking for lockfile in $(pwd):"
+    # ls -F *.lock
+
+    # 3. Run the audit (will fail the build if High or Critical found)
+    yarn audit --level high
+    EXIT_CODE=$?
+
+    # Yarn exit codes are a bitmask:
+    # 8 = High, 16 = Critical. 
+    # We check if the exit code is 8 or greater.
+    if [ $EXIT_CODE -ge 8 ]; then
+      echo "High or Critical vulnerabilities found! Failing the build."
+      exit $EXIT_CODE
+    else
+      echo "Only Low/Moderate vulnerabilities found (or none). Proceeding..."
+      exit 0
+    fi
+    #npm audit --audit-level=high --legacy-peer-deps
+  displayName: 'Security Scan: npm audit'
+  workingDirectory: $(CONTEXT_PATH)
+
+- script: |
+    cd $(CONTEXT_PATH)    
+    # Use --legacy-peer-deps here to match your local fix
+    echo "Installing dependencies..."
+    npm install --legacy-peer-deps
+    
+    echo "Running Linting..."
+    npm run lint
+  displayName: 'Quality Check'
+  env:
+    # Set the limit to 4GB; adjust to 8192 if your project is exceptionally large
+    NODE_OPTIONS: --max-old-space-size=4096
+  #continueOnError: true
+
+- script: |
+    echo "Checking if the Artifact Registry repository exists"
+    if ! gcloud artifacts repositories describe $(GCP_ARTIFACT_REPOSITORY) --location=$(GCP_REGION); then
+      echo "Repository not found. Quitting..."
+      #gcloud artifacts repositories create $(GCP_ARTIFACT_REPOSITORY) --location=$(GCP_REGION) --repository-format=docker --description="Payment repository"
+    else
+      echo "Repository already exists."
+    fi
+  displayName: 'Ensure Artifact Registry Repository Exists'
+
+- script: |
+    echo "Uploading artifact to Google Artifact Registry"
+    # Replace the following with your actual commands to build and push the artifact
+    # Example for Docker image upload:
+    docker build -t $(GCP_REGION)-docker.pkg.dev/$(GOOGLE_CLOUD_PROJECT)/$(GCP_ARTIFACT_REPOSITORY)/$(IMAGE_NAME):$(IMAGE_TAG) -f $(DOCKERFILE_PATH) $(CONTEXT_PATH)
+    docker push $(GCP_REGION)-docker.pkg.dev/$(GOOGLE_CLOUD_PROJECT)/$(GCP_ARTIFACT_REPOSITORY)/$(IMAGE_NAME):$(IMAGE_TAG)
+  displayName: 'Upload Artifact to Google Artifact Registry'
+  
+- script: |
+    echo "Deploying to Google Cloud Run"
+    gcloud run deploy $(SERVICE_NAME) \
+      --image=$(GCP_REGION)-docker.pkg.dev/$(GOOGLE_CLOUD_PROJECT)/$(GCP_ARTIFACT_REPOSITORY)/$(IMAGE_NAME):$(IMAGE_TAG) \
+      --platform managed \
+      --port=$(SERVICE_PORT) \
+      --network=$(VNET_NAME) \
+      --subnet=$(SUBNET_NAME) \
+      --region $(GCP_REGION) \
+      --allow-unauthenticated \
+      --min-instances 1 \
+      --ingress=internal-and-cloud-load-balancing
+  displayName: 'Deploy to Google Cloud Run'
+
+- bash: |
+    set -Eeuo pipefail
+
+    # ==================================================
+    # CONFIGURATION
+    # ==================================================
+
+    JSON_FILE="$(mktemp)"
+    DELETE_FILE="$(mktemp)"
+
+    trap 'rm -f "$JSON_FILE" "$DELETE_FILE"' EXIT
+
+    echo "=========================================="
+    echo "Google Artifact Registry Cleanup"
+    echo "=========================================="
+
+    echo "Image       : ${IMAGE_PATH}"
+    echo "Keep        : ${KEEP_COUNT}"
+    echo "Dry run     : ${DRY_RUN}"
+    echo ""
+
+    if ! [[ "$KEEP_COUNT" =~ ^[1-9][0-9]*$ ]]; then
+      echo "ERROR: KEEP_COUNT must be a positive integer."
+      exit 1
+    fi
+
+    if [[ "$DRY_RUN" != "true" && "$DRY_RUN" != "false" ]]; then
+      echo "ERROR: DRY_RUN must be true or false."
+      exit 1
+    fi
+
+    # ==================================================
+    # FETCH ALL IMAGE VERSIONS
+    # ==================================================
+
+    echo "Fetching image inventory..."
+
+    gcloud artifacts docker images list \
+      "${IMAGE_PATH}" \
+      --include-tags \
+      --format=json > "$JSON_FILE"
+
+    # ==================================================
+    # IDENTIFY TAGGED IMAGE VERSIONS
+    # ==================================================
+
+    python3 - "$JSON_FILE" "$IMAGE_PATH" "$KEEP_COUNT" \
+      > "$DELETE_FILE" <<'PY'
+
+    import json
+    import sys
+    import re
+    from datetime import datetime
+
+    json_file, image_path, keep_count = sys.argv[1:]
+    keep_count = int(keep_count)
+
+    with open(json_file) as f:
+        records = json.load(f)
+
+    if not isinstance(records, list):
+        raise SystemExit("ERROR: Unexpected JSON response.")
+
+    versions = {}
+
+    for item in records:
+
+        if item.get("package") != image_path:
+            continue
+
+        digest = item.get("version")
+        tags = item.get("tags") or []
+        create_time = item.get("createTime")
+
+        # Only tagged image versions count towards retention.
+        # Child manifests and BuildKit attestations are untagged.
+
+        if not tags:
+            continue
+
+        if not digest or not re.fullmatch(
+            r"sha256:[a-fA-F0-9]{64}", digest
+        ):
+            raise SystemExit(f"ERROR: Invalid digest: {digest}")
+
+        if not create_time:
+            raise SystemExit(
+                f"ERROR: Missing createTime for {digest}"
+            )
+
+        timestamp = datetime.fromisoformat(
+            create_time.replace("Z", "+00:00")
+        )
+
+        media_type = (
+            item.get("metadata", {}).get("mediaType", "unknown")
+        )
+
+        # Deduplicate by digest, not by tag.
+
+        if digest in versions:
+            versions[digest]["tags"] = sorted(
+                set(versions[digest]["tags"]) | set(tags)
+            )
+
+        else:
+            versions[digest] = {
+                "time": timestamp,
+                "tags": list(tags),
+                "media_type": media_type
+            }
+
+    if not versions:
+        raise SystemExit(
+            "ERROR: No tagged image versions found. "
+            "Refusing to perform cleanup."
+        )
+
+    sorted_versions = sorted(
+        versions.items(),
+        key=lambda x: x[1]["time"],
+        reverse=True
+    )
+
+    print("", file=sys.stderr)
+    print("==========================================", file=sys.stderr)
+    print("IMAGE INVENTORY", file=sys.stderr)
+    print("==========================================", file=sys.stderr)
+
+    print(
+        f"Total tagged image versions: {len(sorted_versions)}",
+        file=sys.stderr
+    )
+
+    print(
+        f"Retention count           : {keep_count}",
+        file=sys.stderr
+    )
+
+    print("", file=sys.stderr)
+    print("VERSIONS TO KEEP", file=sys.stderr)
+
+    for digest, data in sorted_versions[:keep_count]:
+
+        print(
+            f"KEEP: {digest} | Tags: {data['tags']} | "
+            f"Type: {data['media_type']} | "
+            f"Created: {data['time'].isoformat()}",
+            file=sys.stderr
+        )
+
+    delete_versions = sorted_versions[keep_count:]
+
+    print("", file=sys.stderr)
+    print("VERSIONS TO DELETE", file=sys.stderr)
+
+    for digest, data in delete_versions:
+
+        print(
+            f"DELETE: {digest} | Tags: {data['tags']} | "
+            f"Created: {data['time'].isoformat()}",
+            file=sys.stderr
+        )
+
+        print(digest)
+
+    print("", file=sys.stderr)
+    print(
+        f"Total versions to delete: {len(delete_versions)}",
+        file=sys.stderr
+    )
+
+    PY
+
+    # ==================================================
+    # DELETE OLD IMAGE INDEXES / IMAGE VERSIONS
+    # ==================================================
+
+    mapfile -t DIGESTS < "$DELETE_FILE"
+
+    TOTAL=${#DIGESTS[@]}
+
+    if (( TOTAL == 0 )); then
+      echo ""
+      echo "Nothing to delete. Repository is within retention."
+      exit 0
+    fi
+
+    echo ""
+    echo "=========================================="
+    echo "STARTING CLEANUP"
+    echo "=========================================="
+
+    DELETED=0
+    FAILED=0
+
+    for DIGEST in "${DIGESTS[@]}"; do
+
+      echo ""
+      echo "Processing: ${DIGEST}"
+
+      if [[ "$DRY_RUN" == "true" ]]; then
+        echo "DRY RUN: Would delete ${DIGEST}"
+        continue
+      fi
+
+      if gcloud artifacts docker images delete \
+        "${IMAGE_PATH}@${DIGEST}" \
+        --delete-tags \
+        --quiet; then
+
+        echo "SUCCESS: Deleted ${DIGEST}"
+        DELETED=$((DELETED + 1))
+
+      else
+
+        echo "ERROR: Failed to delete ${DIGEST}"
+        FAILED=$((FAILED + 1))
+
+      fi
+
+    done
+
+    # ==================================================
+    # SUMMARY
+    # ==================================================
+
+    echo ""
+    echo "=========================================="
+    echo "CLEANUP SUMMARY"
+    echo "=========================================="
+
+    if [[ "$DRY_RUN" == "true" ]]; then
+
+      echo "Mode               : DRY RUN"
+      echo "Would delete       : ${TOTAL}"
+
+    else
+
+      echo "Mode               : LIVE"
+      echo "Successfully deleted: ${DELETED}"
+      echo "Failed deletions   : ${FAILED}"
+
+    fi
+
+    echo "=========================================="
+
+    if [[ "$DRY_RUN" == "false" && "$FAILED" -gt 0 ]]; then
+      echo "ERROR: Cleanup completed with failures."
+      exit 1
+    fi
+
+    echo "Cleanup completed."
+
+  displayName: 'Cleanup GCP Artifact Registry - Keep Latest'
+  env:
+    IMAGE_PATH: '$(GCP_REGION)-docker.pkg.dev/$(GOOGLE_CLOUD_PROJECT)/$(GCP_ARTIFACT_REPOSITORY)/$(IMAGE_NAME)'
+    KEEP_COUNT: '5'
+    DRY_RUN: 'false'
