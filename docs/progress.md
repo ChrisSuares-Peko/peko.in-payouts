@@ -12,7 +12,7 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 | 3 — Strip production integrations | done | |
 | 4 — Tours and popups | done | |
 | 5 — Sidebar icons | done | |
-| 6 — Mobile navigation | pending | |
+| 6 — Mobile navigation | done | no code change needed |
 | 7 — Error boundary, data mode, NuPay mock | pending | |
 | 8 — Deployment | pending | |
 | Final verification + push | pending | |
@@ -51,3 +51,6 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 - Payouts sidebar icon: `src/assets/icons/VendorPayouts.svg` (16×15 nav glyph), set in the prototype service seed (`servicesSlice`) instead of editing the shared partner catalogue's cdn.peko.one URL.
 - `NavIcon` local `ReactSVG` branch now gets `className="flex h-4 w-4 [&_svg]:h-full [&_svg]:w-full"` (react-svg 16.4.2 spreads non-own props, incl. className, onto its wrapper).
 - No cdn.peko.one (or other remote) image URLs inside Payouts.
+
+## Phase 6 — decisions
+- No change needed. In this codebase `MobileHeader` already renders the hamburger for `role === UserRole.CORPORATE || role === UserRole.SYSTEM` (MobileHeader.tsx ~line 104). The `roleName !== 'corporate sub user'` check only gates the Peko Credits badge. The drawer (`SideBarModal`) uses the same `useNavData`, so it lists Payouts only. Verified at 375px in final verification.
