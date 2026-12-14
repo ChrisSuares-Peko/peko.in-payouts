@@ -8,7 +8,7 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 | G — Git baseline, secrets, repo | done | Baseline `add4e08`. Firebase API key + AWS key id redacted. CI renamed `.disabled`. `origin` set, remote empty. |
 | 0 — Resolve scope | done | Report delivered and confirmed. |
 | 1 — Remove login, mock corporate user | done | |
-| 2 — Un-hide Payouts, routes, sidebar, prototype nav | pending | |
+| 2 — Un-hide Payouts, routes, sidebar, prototype nav | done | |
 | 3 — Strip production integrations | pending | |
 | 4 — Tours and popups | pending | |
 | 5 — Sidebar icons | pending | |
@@ -25,3 +25,11 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 - `servicesSlice` seeded with the full `staticCorporateServiceAccess` list; only Payouts (`vendor_payouts`) has `hasAccess: true`.
 - RoleGuard only guards `/system-user/*` routes; not on the corporate path. CorporateAccessGuard passes `/payouts/**` (Payouts has no subServices, so the parent grant covers every child route).
 - Payouts is not behind any subscription/plan check (`useSubscriptionCheck` is unused by Payouts), so nothing to seed there.
+
+## Phase 2 — decisions
+- Sidebar: no filter or SidebarData change needed. The live sidebar (`useNavData` → `generateCorporateData`) already renders only services with `hasAccess && !enableMoreService`; locked services are not drawn, "More Services" entry is commented out in the source. With the Phase 1 seed it shows exactly one entry: Payouts → `/payouts`. The mobile drawer (`SideBarModal`) uses the same `useNavData`.
+- `/` → `/payouts` (replace). Scope check in the root `Router`: any path outside `/payouts` redirects to `/payouts` (other modules' routes stay registered).
+- Routing kept as built (index → onboarding).
+- Prototype-only routes: `/payouts/proto/onboarding` (PayoutOnboarding), `/payouts/proto/under-review` (PayoutUnderReview), `/payouts/proto/rejected` (PayoutRejected, sample reason).
+- Floating Prototype nav (`src/prototype/PrototypeNav.tsx`, bottom-left, collapsible) mounted once in `App.tsx`.
+- 'Add Bill' quick action route → `/payouts/bill-payout`. (Its click opens AddBillModal; the route was a fallback.)

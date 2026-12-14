@@ -4,6 +4,7 @@ import AntdConfig from './antd.config';
 import PrivacyPolicyGate from './components/molecular/modals/PrivacyPolicyGate';
 import useCustomNotification from './hooks/useCustomNotification';
 import { useScrollToTop } from './hooks/useScrollToTop';
+import PrototypeNav from './prototype/PrototypeNav';
 import Router from './routes/sections';
 import { clearData } from './services/handleLogout';
 import { adoptSavedSession, SESSION_TOKENS_MESSAGE } from './services/sessionTokens';
@@ -70,6 +71,8 @@ function App() {
             {contextHolder}
             <Router />
             <PrivacyPolicyGate />
+            {/* PROTOTYPE-SETUP: floating demo navigation for every Payouts screen/state. */}
+            <PrototypeNav />
         </AntdConfig>
     );
 }

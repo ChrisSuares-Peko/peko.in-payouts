@@ -11,7 +11,8 @@ export const quickActions = [
         key: 'add-bill',
         label: 'Add Bill',
         icon: BillPaymentsIcon,
-        route: paths.dashboard.billPayments,
+        // PROTOTYPE-SETUP: was paths.dashboard.billPayments (/utility-payments, hidden in this prototype).
+        route: paths.dashboard.payoutBillPayout,
         title:"Add Bill"
     },
     {
