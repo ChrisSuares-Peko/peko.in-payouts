@@ -18,7 +18,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import NotificationIcon from '@assets/icons/Notification.svg';
 import pekoConnect from '@assets/svg/pekoConnect.svg';
 import ClaimPekoCreditsButton from '@components/molecular/claimPekoCreditsButton';
-import ChatService from '@components/molecular/freshChat/service/ChatService';
 import SearchTree from '@components/molecular/searchTree/SearchTree';
 import ServiceSearch from '@components/molecular/searchTree/ServiceSearch';
 import UpgradePlanButton from '@components/molecular/upgradePlanButton';
@@ -55,10 +54,9 @@ const CustomHeader = () => {
     useSubUserLogout();
     const navigate = useNavigate();
     const { user, notifications } = useAppSelector(state => state.reducer.user);
-    const { roleName, role, sessionId, employeeName, autoLogin } = useAppSelector(
+    const { roleName, role, employeeName, autoLogin } = useAppSelector(
         state => state.reducer.auth
     );
-    const freshChatDetails = useAppSelector(state => state.reducer.freshChat);
     const [open, setOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [hasEmployeeAccess, setHasEmployeeAccess] = useState(false);
@@ -66,23 +64,7 @@ const CustomHeader = () => {
     const [hasSubCorporateAccess, setHasSubCorporateAccess] = useState(false);
     const { switchRole } = useSwitchRole();
 
-    const email: string | undefined =
-        roleName === 'corporate sub user' ? user?.subCorporateEmail : user?.email;
-    const mobile: string | undefined =
-        roleName === 'corporate sub user' ? user?.subCorporateMobile : user?.mobileNo;
-    const credentialId: number | undefined =
-        roleName === 'corporate sub user' ? user?.subCorporateCredential : user?.credentialId;
-
-    // const restoreId: string | undefined = user?.chatId;
-    const restoreId: string | undefined = freshChatDetails?.chatId;
-    let userRole: string | undefined;
-    let companyName: string | undefined;
-
-    if (user) {
-        userRole = user.role;
-        // eslint-disable-next-line prefer-destructuring
-        companyName = user.companyName;
-    }
+    // PROTOTYPE-SETUP: chat-widget-only locals (email/mobile/credentialId/restoreId/companyName) removed with ChatService.
 
     const { applicationId, name: resolvedName } = useCompanyNameFallback();
     const isFreelancer = user?.accountType === 'freelancer';
@@ -217,41 +199,12 @@ const CustomHeader = () => {
             }
         }
     };
-    useEffect(() => {
-        if (
-            user?.email &&
-            typeof Moengage?.identifyUser === 'function' &&
-            typeof Moengage?.add_user_attribute === 'function' &&
-            typeof Moengage?.add_email === 'function' &&
-            typeof Moengage?.add_mobile === 'function' &&
-            typeof Moengage?.add_user_name === 'function'
-        ) {
-            Moengage.identifyUser(user?.email);
-            if (user.partnerId) {
-                Moengage.add_user_attribute('partner_id', user.partnerId);
-            }
-            const formatedMobile = user?.mobileNo;
-            Moengage.add_email(user?.email);
-            Moengage.add_mobile(formatedMobile);
-            Moengage.add_user_name(user?.contactPersonName);
-            Moengage.add_user_attribute('company_name', user?.companyName);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.mobileNo, user?.email, user?.partnerId, user?.contactPersonName]);
+    // PROTOTYPE-SETUP: MoEngage identifyUser/add_* profile calls removed (no analytics).
 
     return (
         <>
-            {userRole === 'CORPORATE' && (
-                <ChatService
-                    name={companyName}
-                    email={email}
-                    mobile={mobile}
-                    credentialId={credentialId}
-                    restoreId={restoreId}
-                    role={role}
-                    sessionId={sessionId}
-                />
-            )}
+            {/* PROTOTYPE-SETUP: FreshChat support widget (ChatService) removed; it loads Peko's
+                FreshChat script and needs a live session. */}
             <Flex
                 className="hidden w-full lg:flex justify-between gap-8 min-[1402px]:gap-3"
                 align="center"

@@ -1,6 +1,6 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { Auth, getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
@@ -24,4 +24,7 @@ const app = initializeApp(firebaseConfig);
 // Initialize Firestore
 export const firestore = getFirestore(app);
 export const db = getFirestore(app);
-export const auth = getAuth(app);
+// PROTOTYPE-SETUP: with the API key redacted, getAuth() throws auth/invalid-api-key while this module
+// loads. It is imported eagerly (via the login hook), so that blanked the whole app before React could
+// render. Firebase Auth is only used to sign in after a real login, which the prototype never does.
+export const auth = firebaseConfig.apiKey ? getAuth(app) : (null as unknown as Auth);

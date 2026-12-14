@@ -11,7 +11,7 @@ import { useAppDispatch, useAppSelector } from './store';
 
 export default function useNotificationApi() {
     const dispatch = useAppDispatch();
-    const { role, id, username, subCorporateUsername } = useAppSelector(
+    const { role, id, username, subCorporateUsername, token } = useAppSelector(
         state => state.reducer.auth
     );
     const { notifications } = useAppSelector(state => state.reducer.user);
@@ -37,6 +37,9 @@ export default function useNotificationApi() {
     }, [getNotificationData, notifications]);
 
     useEffect(() => {
+        // PROTOTYPE-SETUP: never create a Pusher instance without an app key (new Pusher('') threw and
+        // blanked the app) or without a real session (the token-less demo user has no channel to join).
+        if (!VITE_PUSHER_APPKEY || !token) return undefined;
         const pusher = new Pusher(VITE_PUSHER_APPKEY, { cluster: 'ap2' });
         const subscribedChannel = pusher.subscribe('push-notification');
         subscribedChannel.bind('real-time-notification', (data: any) => {
@@ -57,7 +60,7 @@ export default function useNotificationApi() {
             subscribedChannel.unbind_all();
             subscribedChannel.unsubscribe();
         };
-    }, [getNotificationData, username, subCorporateUsername, role]);
+    }, [getNotificationData, username, subCorporateUsername, role, token]);
 
     // const playSound = (src: string) => {
     //     const sound = new Audio(src);

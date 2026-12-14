@@ -4,7 +4,7 @@ import { Flex, Image, Menu, message } from 'antd';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import logo from '@assets/mainLogo/standard';
-import { PekoPackages, RoleName } from '@customtypes/general';
+import { PekoPackages } from '@customtypes/general';
 import { useAppSelector } from '@src/hooks/store';
 import { useRootPath } from '@src/hooks/useRootPath';
 
@@ -18,15 +18,6 @@ const Sidebar = () => {
     const rootPath = useRootPath();
     const transformedNavData = useMemo(() => transformNavData(navData || []), [navData]);
     const { packageName, role } = useAppSelector(state => state.reducer.auth);
-    const handleClick = (key: string) => {
-        const path = key.replace(/^\//, '');
-
-        if (role === RoleName.CORPORATE && typeof Moengage?.track_event === 'function') {
-            Moengage.track_event('service_viewed', {
-                service_name: path,
-            });
-        }
-    };
 
     const activeKey = useMemo(
         () => findActiveNavKey(transformedNavData, location.pathname),
@@ -56,7 +47,7 @@ const Sidebar = () => {
                 onOpenChange={setOpenKeys}
                 onClick={({ key }) => {
                     if (key !== '') {
-                        handleClick(key);
+                        // PROTOTYPE-SETUP: MoEngage 'service_viewed' tracking call removed (no analytics).
                         navigate(key, { state: { initialActiveTab: '1' } });
                     } else {
                         message.error('non clickable');

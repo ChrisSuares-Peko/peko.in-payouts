@@ -1,5 +1,5 @@
 /* eslint-disable import/order */
-import React, { Suspense, useState, useEffect } from 'react';
+import React, { Suspense } from 'react';
 
 import { Skeleton } from 'antd';
 import ReactDOM from 'react-dom/client';
@@ -12,9 +12,8 @@ import { persistor, store } from '@store/store';
 import App from './App';
 import './index.css';
 import { handleLogout } from './services/handleLogout';
-import IncomingCallListener from './domains/dashboard/pekoConnect/components/IncomingCallListener';
-import { useAppSelector } from './hooks/store';
-import './moengage-init';
+// PROTOTYPE-SETUP: MoEngage loader ('./moengage-init') removed; with no app id it never defined
+// window.Moengage and every bare `Moengage?.x` call then threw (blank screen).
 
 window.addEventListener('vite:preloadError', (event: any) => {
     console.error('Vite preload error:', event);
@@ -27,26 +26,16 @@ window.addEventListener('vite:preloadError', (event: any) => {
     // window.location.reload(); // Refresh the page in case of preload error
 });
 
-const Main = () => {
-    const [userId, setUserId] = useState('');
-    const { user } = useAppSelector(state => state.reducer.user);
-
-    useEffect(() => {
-        if (user) {
-            setUserId(user.username || '');
-        }
-    }, [user]);
-
-    return (
-        <BrowserRouter>
-            <Suspense fallback={<Skeleton />}>
-                <IncomingCallListener userId={userId}>
-                    <App />
-                </IncomingCallListener>
-            </Suspense>
-        </BrowserRouter>
-    );
-};
+// PROTOTYPE-SETUP: Peko Connect's IncomingCallListener (Firebase/Firestore call listener) no longer
+// wraps the app. It initialises Firebase with Peko's project at import time (API key redacted in this
+// public repo) and listens for calls, which is Peko infrastructure the Payouts demo doesn't use.
+const Main = () => (
+    <BrowserRouter>
+        <Suspense fallback={<Skeleton />}>
+            <App />
+        </Suspense>
+    </BrowserRouter>
+);
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
     <Provider store={store}>

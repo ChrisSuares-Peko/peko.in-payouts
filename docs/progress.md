@@ -9,7 +9,7 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 | 0 — Resolve scope | done | Report delivered and confirmed. |
 | 1 — Remove login, mock corporate user | done | |
 | 2 — Un-hide Payouts, routes, sidebar, prototype nav | done | |
-| 3 — Strip production integrations | pending | |
+| 3 — Strip production integrations | done | |
 | 4 — Tours and popups | pending | |
 | 5 — Sidebar icons | pending | |
 | 6 — Mobile navigation | pending | |
@@ -33,3 +33,10 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 - Prototype-only routes: `/payouts/proto/onboarding` (PayoutOnboarding), `/payouts/proto/under-review` (PayoutUnderReview), `/payouts/proto/rejected` (PayoutRejected, sample reason).
 - Floating Prototype nav (`src/prototype/PrototypeNav.tsx`, bottom-left, collapsible) mounted once in `App.tsx`.
 - 'Add Bill' quick action route → `/payouts/bill-payout`. (Its click opens AddBillModal; the route was a fallback.)
+
+## Phase 3 — decisions
+- Removed: MoEngage loader (`src/moengage-init.ts`, import in `main.tsx`) and its web-push worker (`public/serviceworker.js`); MoEngage call sites in Sidebar, CustomHeader, handleLogout; FreshChat widget (`ChatService` render in CustomHeader) and its teardown in handleLogout; the commented CleverTap loader in `index.html`.
+- Removed from the app root: Peko Connect `IncomingCallListener` (Firebase/Firestore call listener). Component code kept.
+- Pusher (`useNotificationApi`, `useSubUserLogout`): no instance without `VITE_PUSHER_APPKEY` or without a session token.
+- Left untouched (other modules, unreachable in the prototype): ~80 MoEngage `track_event` call sites, CleverTap/Cashfree/Paytm/Plural/Razorpay code inside other services, Firebase in Peko Connect. `src/moengage.d.ts` kept so that code still type-checks.
+- No gtag/dataLayer anywhere. Cashfree/Paytm only appear as logo images in shared payment components; Payouts uses no payment gateway SDK.
