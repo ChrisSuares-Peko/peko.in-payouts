@@ -11,7 +11,7 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 | 2 — Un-hide Payouts, routes, sidebar, prototype nav | done | |
 | 3 — Strip production integrations | done | |
 | 4 — Tours and popups | done | |
-| 5 — Sidebar icons | pending | |
+| 5 — Sidebar icons | done | |
 | 6 — Mobile navigation | pending | |
 | 7 — Error boundary, data mode, NuPay mock | pending | |
 | 8 — Deployment | pending | |
@@ -46,3 +46,8 @@ Sidebar mode: `only-this-module` (Payouts only). Every change is tagged `PROTOTY
 - Payouts has no tours, welcome modals or "complete your setup" popups of its own.
 - Privacy-policy gate: a PRIVACY_POLICY API response no longer opens the blocking modal when there is no token.
 - Other global modals (OwnerCardholderProfileModal in the header) only open on explicit user action; left as is.
+
+## Phase 5 — decisions
+- Payouts sidebar icon: `src/assets/icons/VendorPayouts.svg` (16×15 nav glyph), set in the prototype service seed (`servicesSlice`) instead of editing the shared partner catalogue's cdn.peko.one URL.
+- `NavIcon` local `ReactSVG` branch now gets `className="flex h-4 w-4 [&_svg]:h-full [&_svg]:w-full"` (react-svg 16.4.2 spreads non-own props, incl. className, onto its wrapper).
+- No cdn.peko.one (or other remote) image URLs inside Payouts.

@@ -1,5 +1,6 @@
 import { PayloadAction, createSlice } from '@reduxjs/toolkit';
 
+import VendorPayoutsIcon from '@assets/icons/VendorPayouts.svg';
 import { ServicesListResponse } from '@customtypes/general';
 import { staticPartnerPermissions } from '@domains/admin/settings/utils/staticPartnerPermissions';
 import { accessKeys } from '@utils/accessKeys';
@@ -23,6 +24,8 @@ export const PROTOTYPE_SERVICE_ACCESS: ServicesListResponse['data'] = staticCorp
         const hasAccess = service.label === PAYOUTS_LABEL;
         return {
             ...service,
+            // PROTOTYPE-SETUP: local Payouts icon instead of the cdn.peko.one URL from the catalogue.
+            ...(hasAccess ? { icon: VendorPayoutsIcon } : {}),
             hasAccess,
             subServices: service.subServices.map(subService => ({ ...subService, hasAccess })),
         };
